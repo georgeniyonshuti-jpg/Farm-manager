@@ -12,6 +12,7 @@ import {
   buildFulfillmentSettledEmail,
   buildLeadReceivedEmail,
   buildLotLiveEmail,
+  emailsForDeskRoles,
   notifyMany,
   sendMarketMail,
 } from "../src/services/pipeline/marketNotify.js";
@@ -98,5 +99,31 @@ describe("notifyMany", () => {
       }
     );
     assert.deepEqual(sent, ["a@x.com", "c@x.com"]);
+  });
+});
+
+describe("emailsForDeskRoles", () => {
+  it("uses DESK_NOTIFY_EMAILS instead of the database when set", async () => {
+    let queried = false;
+    const rows = await emailsForDeskRoles(
+      async () => {
+        queried = true;
+        return { rows: [{ email: "someone@example.com", fullName: "Someone" }] };
+      },
+      { DESK_NOTIFY_EMAILS: " clevatech@clevagroup.africa , not-an-email, team@clevagroup.africa " }
+    );
+    assert.equal(queried, false);
+    assert.deepEqual(
+      rows.map((r) => r.email),
+      ["clevatech@clevagroup.africa", "team@clevagroup.africa"]
+    );
+  });
+
+  it("falls back to desk-role users when it is not set", async () => {
+    const rows = await emailsForDeskRoles(
+      async () => ({ rows: [{ email: "desk@example.com", fullName: "Desk" }] }),
+      {}
+    );
+    assert.deepEqual(rows.map((r) => r.email), ["desk@example.com"]);
   });
 });

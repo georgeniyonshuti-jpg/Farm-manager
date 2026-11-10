@@ -393,7 +393,16 @@ export function buildFulfillmentExceptionEmail({ name, kind, birds, district }) 
 }
 
 /** Desk roles that triage public leads. */
-export async function emailsForDeskRoles(dbQuery) {
+export async function emailsForDeskRoles(dbQuery, env = process.env) {
+  // DESK_NOTIFY_EMAILS (comma separated) replaces the database lookup, so desk alerts
+  // (market signups, orders, fulfillment) reach one shared mailbox instead of personal accounts.
+  const override = String(env?.DESK_NOTIFY_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim())
+    .filter((e) => e.includes("@"));
+  if (override.length) {
+    return override.map((email) => ({ email, fullName: "Cleva team" }));
+  }
   try {
     const r = await dbQuery(
       `SELECT email, full_name AS "fullName"
