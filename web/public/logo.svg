@@ -1,27 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cleva Farm">
-  <!-- Family tile: Farm green #0F8F78 + amber #d97706 crest. Flat bird head. -->
+  <!-- Family tile: Farm green #0F8F78. Sprout = farm growth (not chicken-specific). -->
   <rect width="512" height="512" rx="112" fill="#0F8F78"/>
-  <!-- White chicken / bird head facing left -->
-  <path fill="#f8fafc" d="
-    M400 300
-    C400 188 318 108 220 108
-    C168 108 124 132 98 172
-    L48 148
-    L78 198
-    C58 234 56 278 78 318
-    C118 390 210 420 292 404
-    C360 392 400 356 400 300
-    Z"/>
-  <!-- Amber crest -->
-  <path fill="#d97706" d="
-    M168 128
-    C188 78 240 68 278 96
-    C310 72 348 88 358 124
-    C332 112 302 122 284 144
-    C252 112 204 112 168 128
-    Z"/>
-  <!-- Beak -->
-  <path fill="#f8fafc" d="M98 172 L28 196 L90 220 Z"/>
-  <!-- Eye -->
-  <circle cx="188" cy="228" r="20" fill="#0F8F78"/>
+  <!-- Stem -->
+  <path
+    fill="#f8fafc"
+    d="M236 400 V240
+       C236 220 244 208 256 208
+       C268 208 276 220 276 240
+       V400
+       C276 412 268 420 256 420
+       C244 420 236 412 236 400Z"
+  />
+  <!-- Left leaf -->
+  <path
+    fill="#f8fafc"
+    d="M248 248
+       C200 248 140 210 120 150
+       C180 138 232 168 252 210
+       C256 224 256 240 248 248Z"
+  />
+  <!-- Right leaf -->
+  <path
+    fill="#f8fafc"
+    d="M264 248
+       C312 248 372 210 392 150
+       C332 138 280 168 260 210
+       C256 224 256 240 264 248Z"
+  />
+  <!-- Amber seed accent (base) -->
+  <ellipse cx="300" cy="392" rx="28" ry="36" fill="#d97706" transform="rotate(25 300 392)"/>
 </svg>
