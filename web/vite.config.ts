@@ -48,18 +48,33 @@ export default defineConfig({
       // One release flushed stale navigateFallback SWs. Keep a normal SW now —
       // selfDestroying caused reload loops for some installed clients.
       selfDestroying: false,
-      includeAssets: ["logo.svg", "apple-touch-icon.png", "pwa-192.png", "pwa-512.png", "pwa-maskable-512.png"],
+      includeAssets: [
+        "icon.svg",
+        "icon-192.png",
+        "icon-512.png",
+        "logo.svg",
+        "apple-touch-icon.png",
+        "pwa-192.png",
+        "pwa-512.png",
+        "pwa-maskable-512.png",
+      ],
       manifest: {
         id: "/",
         name: "Clevafarm",
         short_name: "Clevafarm",
         description: "Clevafarm operations platform",
         theme_color: "#0F8F78",
-        background_color: "#F4FAF8",
+        background_color: "#0F8F78",
         display: "standalone",
         start_url: "/",
         scope: "/",
         icons: [
+          {
+            src: "icon.svg",
+            sizes: "any",
+            type: "image/svg+xml",
+            purpose: "any",
+          },
           {
             src: "pwa-192.png",
             sizes: "192x192",
