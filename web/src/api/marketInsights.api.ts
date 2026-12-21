@@ -4,6 +4,7 @@
 import { API_BASE_URL } from "./config";
 import { jsonAuthHeaders, readAuthHeaders } from "../lib/authHeaders";
 import type { InsightsEmbedToken, InsightsMeta, InsightsPack } from "./insights.api";
+import type { SalesGeographySnapshot } from "./salesGeography.api";
 
 export type MarketInsightsMeta = InsightsMeta & {
   mode?: "superset" | "native" | "unconfigured";
@@ -17,6 +18,7 @@ export type MarketAnalyticsSummary = {
   days: number;
   dataAsOf: string;
   expectations: Record<string, number>;
+  geography?: SalesGeographySnapshot | null;
   overview: {
     kpis: {
       gmvRwf: number;

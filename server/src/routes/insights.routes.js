@@ -24,6 +24,7 @@ import {
   marketPacksSettingsKey,
 } from "../services/marketInsightsPacks.js";
 import { buildMarketAnalytics } from "../services/pipeline/marketAnalytics.js";
+import { loadSalesGeographyArea } from "../services/pipeline/salesGeography.js";
 import {
   buildRecruitmentAnalytics,
   loadMarketExpectations,
@@ -381,6 +382,30 @@ export function createInsightsRouter(deps) {
       res.status(500).json({
         error: e instanceof Error ? e.message : "Unable to build market analytics",
       });
+    }
+  });
+
+  router.get("/market/geography/area", async (req, res) => {
+    try {
+      if (!canWorkRecruitment(req.authUser)) {
+        res.status(403).json({ error: "Forbidden" });
+        return;
+      }
+      if (!hasDb() || !dbQuery) {
+        res.status(503).json({ error: "Database unavailable.", code: "db_unavailable" });
+        return;
+      }
+      const detail = await loadSalesGeographyArea(dbQuery, {
+        district: req.query.district,
+        sector: req.query.sector,
+      });
+      if (!detail.ok) {
+        res.status(detail.status || 500).json({ error: detail.error || "Could not load this area." });
+        return;
+      }
+      res.json(detail);
+    } catch (e) {
+      res.status(500).json({ error: "Could not load this area." });
     }
   });
 

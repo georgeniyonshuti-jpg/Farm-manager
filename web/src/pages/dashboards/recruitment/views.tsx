@@ -6,6 +6,7 @@ import { formatRate, formatWhen } from "./format";
 import { useCompanyNav } from "../../../hooks/useCompanyNav";
 import { SourceFollowUp } from "./sourceFollowUp";
 import { DistrictMap } from "../../../components/maps/DistrictMap";
+import type { SalesGeoArea, SalesGeoAreaDetail } from "../../../api/salesGeography.api";
 import { whiteSpaceDistricts } from "../../../components/maps/districtMapModel";
 import { BarRow, DotPipeline, HeroTile, Worklist } from "./ui";
 
@@ -405,10 +406,12 @@ export function ScoutsView({
   snap,
   onScout,
   onDistrict,
+  loadArea,
 }: {
   snap: CommandSnapshot;
   onScout: (personId: string) => void;
   onDistrict?: (district: string) => void;
+  loadArea?: (area: SalesGeoArea) => Promise<SalesGeoAreaDetail>;
 }) {
   const rows = snap.scouts?.rows || [];
   const districts = snap.scouts?.byDistrict || [];
@@ -455,30 +458,8 @@ export function ScoutsView({
         </table>
       </div>
       <section className="rec-card">
-        <h2>By district</h2>
-        <DistrictMap
-          layers={[
-            {
-              id: "scouts",
-              label: "Scouts",
-              rows: districts.map((row) => ({
-                district: row.district,
-                value: row.scouts,
-                label: `${row.scouts} ${row.scouts === 1 ? "scout" : "scouts"}, ${row.lots} ${row.lots === 1 ? "lot" : "lots"}`,
-              })),
-            },
-            {
-              id: "lots",
-              label: "Lots",
-              rows: districts.map((row) => ({
-                district: row.district,
-                value: row.lots,
-                label: `${row.lots} ${row.lots === 1 ? "lot" : "lots"}, ${row.scouts} ${row.scouts === 1 ? "scout" : "scouts"}`,
-              })),
-            },
-          ]}
-          onSelect={onDistrict}
-        />
+        <h2>Sales geography</h2>
+        <DistrictMap geography={snap.geography} loadArea={loadArea} onSelect={onDistrict} />
         {supply && supply.available === false ? (
           <p className="mt-3 type-caption text-[var(--text-secondary)]">
             {supply.reason || "Supply and demand are not available."}

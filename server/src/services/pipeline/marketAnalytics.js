@@ -7,6 +7,7 @@ import {
   DEFAULT_MARKET_EXPECTATIONS,
   normalizeMarketExpectations,
 } from "../marketInsightsPacks.js";
+import { loadSalesGeography } from "./salesGeography.js";
 
 /**
  * @param {Function} dbQuery
@@ -55,6 +56,7 @@ export async function buildMarketAnalytics(opts) {
     DEFAULT_MARKET_EXPECTATIONS
   );
 
+  const geographyPromise = loadSalesGeography(dbQuery);
   const [
     kpis,
     weeklySales,
@@ -347,10 +349,13 @@ export async function buildMarketAnalytics(opts) {
     matchRatePct: pct(r.matches, r.lots),
   }));
 
+  const geography = await geographyPromise;
+
   return {
     days,
     dataAsOf: new Date().toISOString(),
     expectations,
+    geography,
     overview: {
       kpis: {
         gmvRwf: Math.round(num(k.gmv_rwf)),

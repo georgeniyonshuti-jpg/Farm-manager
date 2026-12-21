@@ -358,29 +358,8 @@ export function AnalyticsPanel({ mode = "glance" }: Props) {
               </div>
 
               <div className="grid gap-4 lg:grid-cols-2">
-                <ChartFrame title="By district">
-                  <DistrictMap
-                    layers={[
-                      {
-                        id: "birds",
-                        label: "Birds listed",
-                        rows: data.overview.byRegion.map((row) => ({
-                          district: row.district,
-                          value: row.birdsListed,
-                          label: `${row.birdsListed} birds listed, ${row.buyers} buyers`,
-                        })),
-                      },
-                      {
-                        id: "buyers",
-                        label: "Buyers",
-                        rows: data.overview.byRegion.map((row) => ({
-                          district: row.district,
-                          value: row.buyers,
-                          label: `${row.buyers} buyers, ${row.birdsListed} birds listed`,
-                        })),
-                      },
-                    ]}
-                  />
+                <ChartFrame title="Sales geography">
+                  <DistrictMap geography={data.geography} />
                 </ChartFrame>
                 <ChartFrame title="Liquidity by district">
                   <div className="h-64">

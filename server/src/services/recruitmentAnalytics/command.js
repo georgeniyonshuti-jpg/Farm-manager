@@ -553,7 +553,7 @@ export function sliceForView(snapshot, view = "all") {
     return { ...base, funnels: snapshot.funnels, pipeline: snapshot.pipeline };
   }
   if (name === "sources") return { ...base, channels: snapshot.channels, channelTotals: snapshot.channelTotals };
-  if (name === "scouts") return { ...base, scouts: snapshot.scouts };
+  if (name === "scouts") return { ...base, scouts: snapshot.scouts, geography: snapshot.geography };
   if (name === "weekly") {
     return { ...base, funnels: snapshot.funnels, briefing: snapshot.briefing, pipeline: snapshot.pipeline };
   }
@@ -563,6 +563,7 @@ export function sliceForView(snapshot, view = "all") {
     channels: snapshot.channels,
     channelTotals: snapshot.channelTotals,
     scouts: snapshot.scouts,
+    geography: snapshot.geography,
     briefing: snapshot.briefing,
     supplyDemand: snapshot.supplyDemand,
   };

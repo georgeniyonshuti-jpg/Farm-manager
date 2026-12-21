@@ -20,6 +20,10 @@ export function districtsInProvince(province) {
   return bag ? Object.keys(bag).sort((a, b) => a.localeCompare(b)) : [];
 }
 
+export function rwandaDistricts() {
+  return PROVINCE_ORDER.flatMap((province) => districtsInProvince(province));
+}
+
 export function provinceForDistrict(district) {
   const name = String(district || "").trim();
   for (const province of PROVINCE_ORDER) {

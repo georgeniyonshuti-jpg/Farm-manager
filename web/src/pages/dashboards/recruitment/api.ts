@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "../../../api/config";
 import { jsonAuthHeaders, readAuthHeaders } from "../../../lib/authHeaders";
+import type { SalesGeographySnapshot } from "../../../api/salesGeography.api";
 
 export type HeadlineSegment = { text: string; emphasis: boolean };
 
@@ -264,6 +265,7 @@ export type CommandSnapshot = {
   briefing?: { whatsappText: string; slides?: { id: string; title: string }[] };
   supplyDemand?: RecruitmentSnapshot["supplyDemand"];
   quality?: RecruitmentSnapshot["quality"];
+  geography?: SalesGeographySnapshot;
 };
 
 async function send<T>(token: string | null, path: string, init?: RequestInit): Promise<T> {

@@ -114,6 +114,7 @@ export function createRecruitmentAnalyticsRouter({ dbQuery, hasDb, appendAudit, 
         spend: bundle.spend,
         targets: bundle.targets,
         supplyDemand: bundle.supplyDemand,
+        geography: bundle.geography,
         stated: bundle.stated,
         duplicatePhones: bundle.duplicatePhones,
         trackedLinksThisWeek: bundle.trackedLinksThisWeek,
@@ -162,7 +163,7 @@ export function createRecruitmentAnalyticsRouter({ dbQuery, hasDb, appendAudit, 
       }
       const filters = filtersFrom(req);
       const bundle = await bundleFor(filters);
-      const snapshot = buildSnapshot(bundle.people, { ...filters, opensByChannel: bundle.opensByChannel, spend: bundle.spend, targets: bundle.targets, supplyDemand: bundle.supplyDemand, stated: bundle.stated, modules: bundle.modules });
+      const snapshot = buildSnapshot(bundle.people, { ...filters, opensByChannel: bundle.opensByChannel, spend: bundle.spend, targets: bundle.targets, supplyDemand: bundle.supplyDemand, geography: bundle.geography, stated: bundle.stated, modules: bundle.modules });
       const metric = req.query.metric ? String(req.query.metric) : "";
       const ids = new Set(
         metric
@@ -363,7 +364,7 @@ export function createRecruitmentAnalyticsRouter({ dbQuery, hasDb, appendAudit, 
       }
       const filters = filtersFrom(req);
       const bundle = await bundleFor(filters);
-      const snapshot = buildSnapshot(bundle.people, { ...filters, spend: bundle.spend, targets: bundle.targets, supplyDemand: bundle.supplyDemand, stated: bundle.stated, modules: bundle.modules });
+      const snapshot = buildSnapshot(bundle.people, { ...filters, spend: bundle.spend, targets: bundle.targets, supplyDemand: bundle.supplyDemand, geography: bundle.geography, stated: bundle.stated, modules: bundle.modules });
       const week = kigaliWeek(new Date()).from;
       await dbQuery(
         `INSERT INTO recruitment_briefings (week_start, snapshot, notes, created_by)

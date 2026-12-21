@@ -113,6 +113,7 @@
   --border-color: #d4e4df;
   --border-input: #c8dbd6;
   --border-strong: #b0cfc8;
+  --map-district-line: rgba(255, 255, 255, 0.92);
 
   /* Text */
   --text-primary: #0f172a;
@@ -244,6 +245,7 @@ html[data-density="compact"] {
   --border-color: #1a2540;
   --border-input: #1e2d4f;
   --border-strong: #253360;
+  --map-district-line: rgba(226, 232, 244, 0.58);
 
   /* Text */
   --text-primary: #e2e8f4;
@@ -1156,6 +1158,183 @@ html[data-locale-switching="1"] .locale-fade {
   }
 }
 
+/* District map */
+.district-map-frame {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  min-height: 320px;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  aspect-ratio: 3 / 2;
+}
+
+.district-map {
+  width: 100%;
+  height: 100%;
+  background: var(--surface-subtle);
+}
+
+.district-map.leaflet-container {
+  font-family: var(--font-body);
+  color: var(--text-primary);
+}
+
+.district-map.leaflet-container:focus-visible {
+  outline: 2px solid var(--focus-ring-strong);
+  outline-offset: -2px;
+}
+
+.district-map .leaflet-control-zoom {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+}
+
+.district-map .leaflet-bar a {
+  width: 28px;
+  height: 28px;
+  background: var(--surface-card);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+  line-height: 28px;
+}
+
+.district-map .leaflet-bar a:hover,
+.district-map .leaflet-bar a:focus-visible {
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+}
+
+.district-map .leaflet-control-attribution {
+  max-width: 78%;
+  padding: 2px 5px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #475569;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.district-map .leaflet-control-attribution a {
+  color: inherit;
+}
+
+.district-map-marker-icon {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.district-map-marker-icon:focus {
+  outline: none;
+}
+
+.district-map-marker-icon:focus-visible {
+  border-radius: 999px;
+  outline: 2px solid var(--focus-ring-strong);
+  outline-offset: 2px;
+}
+
+.district-map-marker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  white-space: nowrap;
+}
+
+.district-map-dot {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  flex: 0 0 auto;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  border-radius: 999px;
+  background: var(--chart-1);
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.35);
+  opacity: 0.94;
+}
+
+.district-map-count {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + var(--dot-radius) + 4px);
+  padding: 1px 5px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--surface-card);
+  box-shadow: var(--shadow-xs);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  line-height: 1.3;
+  transform: translateY(-50%);
+}
+
+.district-map-marker-active .district-map-dot {
+  box-shadow: 0 0 0 3px var(--focus-ring), 0 1px 5px rgba(15, 23, 42, 0.35);
+}
+
+.district-map-marker-active .district-map-count {
+  border-color: var(--chart-1);
+  font-weight: 700;
+}
+
+.district-map .leaflet-tooltip.district-map-tooltip {
+  padding: 4px 8px;
+  border: 1px solid var(--chart-tooltip-border);
+  border-radius: 8px;
+  background: var(--chart-tooltip-bg);
+  box-shadow: var(--shadow-md);
+  color: var(--chart-tooltip-text);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.district-map .district-map-tooltip::before {
+  display: none;
+}
+
+.district-map-state {
+  position: absolute;
+  inset: 0;
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--surface-subtle) 55%, transparent);
+  pointer-events: none;
+  text-align: center;
+}
+
+.district-map-state span {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--surface-card);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .district-map .leaflet-tile {
+  filter: brightness(0.72) saturate(0.55) contrast(0.92);
+}
+
+[data-theme="dark"] .district-map .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--surface-card) 86%, transparent);
+  color: var(--text-secondary);
+}
+
 /* Recruitment command centre */
 .rec-page {
   display: flex;
@@ -1425,4 +1604,433 @@ html[data-locale-switching="1"] .locale-fade {
 }
 @media (prefers-reduced-motion: reduce) {
   .rec-skeleton { animation: none; }
+}
+
+/* Sales geography map */
+.sales-geo-figure {
+  min-width: 0;
+}
+
+.sales-geo-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.sales-geo-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.sales-geo-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.sales-geo-toggle-off {
+  opacity: 0.45;
+}
+
+.sales-geo-toggle-symbol {
+  display: inline-flex;
+  line-height: 0;
+}
+
+.sales-geo-body {
+  position: relative;
+}
+
+/* Symbol chips */
+.geo-marker {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.geo-marker:focus {
+  outline: none;
+}
+
+.geo-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.27em;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.18em 0.55em 0.18em 0.36em;
+  border-radius: 999px;
+  background: var(--surface-card);
+  border: 1.5px solid var(--chip-color, var(--border-strong));
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.geo-chip svg {
+  flex: none;
+}
+
+.geo-chip-seller { --chip-color: #0072b2; }
+.geo-chip-buyer { --chip-color: #b87700; }
+.geo-chip-scout { --chip-color: #7c3aed; }
+.geo-chip-lot { --chip-color: #009e73; }
+
+.geo-marker:focus-visible .geo-chip {
+  outline: 2px solid var(--focus-ring-strong);
+  outline-offset: 1px;
+}
+
+.geo-marker-active .geo-chip {
+  box-shadow: 0 0 0 2.5px var(--chip-color, var(--secondary-color)), 0 1px 3px rgba(15, 23, 42, 0.28);
+}
+
+/* Area detail panel */
+.sales-area-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 650;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 94%);
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--surface-card);
+  box-shadow: -4px 0 16px rgba(15, 23, 42, 0.18);
+}
+
+.sales-area-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0.875rem;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--surface-card);
+}
+
+.sales-area-head p {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sales-area-head h3 {
+  margin: 2px 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.sales-area-head span {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.sales-area-loading {
+  display: grid;
+  gap: 0.625rem;
+  padding: 1rem 0.875rem;
+}
+
+.sales-area-loading span {
+  height: 44px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  animation: sales-area-pulse 1.2s ease-in-out infinite;
+}
+
+.sales-area-loading p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+@keyframes sales-area-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.sales-area-error {
+  padding: 1rem 0.875rem;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.sales-area-error p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.sales-area-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 0.875rem;
+}
+
+.sales-area-count-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+}
+
+.sales-area-count {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+}
+
+.sales-area-count span {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sales-area-count strong {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.15;
+}
+
+.sales-area-count small {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.sales-area-section {
+  border-top: 1px solid var(--border-color);
+  padding-top: 0.625rem;
+}
+
+.sales-area-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.sales-area-section-head h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.sales-area-section-head h4 span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.sales-area-section-head a {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+.sales-area-rows {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.sales-area-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.sales-area-row:hover,
+.sales-area-row:focus-visible {
+  border-color: var(--primary-color);
+  background: var(--primary-color-soft);
+}
+
+.sales-area-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sales-area-row-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 13px;
+}
+
+.sales-area-row-title strong {
+  color: var(--text-primary);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sales-area-row-title > span {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.sales-area-row-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.sales-area-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.sales-area-empty {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.sales-area-note {
+  margin: 0 0 0.5rem;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.sales-area-more {
+  margin: 0.375rem 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.sales-area-plain-list {
+  margin: 0 0 0.625rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.375rem;
+}
+
+.sales-area-plain-list li {
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+
+.sales-area-plain-list li span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.sales-area-definitions {
+  border-top: 1px solid var(--border-color);
+  padding-top: 0.5rem;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.sales-area-definitions summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sales-area-definitions ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+/* Fullscreen sales geography */
+.sales-geo-figure:fullscreen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.875rem;
+  background: var(--surface-color);
+  overflow: hidden;
+}
+
+.sales-geo-fullscreen .sales-geo-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.sales-geo-fullscreen .district-map-frame {
+  flex: 1;
+  height: 100%;
+  max-width: none;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+.sales-geo-fullscreen .sales-area-panel {
+  width: min(400px, 94%);
+}
+
+.sales-geo-fullscreen figcaption,
+.sales-geo-fullscreen ul {
+  flex: none;
+}
+
+/* Overlay fallback where the Fullscreen API is denied (embedded webviews). */
+.sales-geo-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.875rem;
+  background: var(--surface-color);
+  overflow: hidden;
+}
+
+.sales-area-pills {
+  align-self: flex-start;
+}
+
+.sales-area-expand {
+  align-self: flex-start;
 }

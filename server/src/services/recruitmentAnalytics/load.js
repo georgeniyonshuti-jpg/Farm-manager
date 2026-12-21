@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { districtNamesFromLocations, normaliseDistrict } from "./districts.js";
 import { normaliseChannel } from "./channels.js";
 import { queryFailure } from "./command.js";
+import { loadSalesGeography } from "../pipeline/salesGeography.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 let districtNames = null;
@@ -173,6 +174,7 @@ export async function loadRecruitmentBundle(dbQuery, { from, to } = {}) {
   }));
   const supply = await loadSupplyDemand(dbQuery);
   const stated = await loadStated(dbQuery);
+  const geography = await loadSalesGeography(dbQuery);
   const duplicatePhones = people.filter((p) => (p.dqFlags || []).includes("duplicate_phone")).length;
   const links = await optional(dbQuery, `SELECT COUNT(*)::int AS n FROM tracked_links`);
   return {
@@ -182,6 +184,7 @@ export async function loadRecruitmentBundle(dbQuery, { from, to } = {}) {
     targets,
     supplyDemand: supply,
     stated,
+    geography,
     duplicatePhones,
     trackedLinksThisWeek: Number(links[0]?.n || 0) > 0,
     freshnessMinutes: 0,
@@ -191,6 +194,7 @@ export async function loadRecruitmentBundle(dbQuery, { from, to } = {}) {
       targets: targetsMod.failed ? "unavailable" : "ok",
       supply: supply.reason === "Unavailable" ? "unavailable" : "ok",
       buyers: "ok",
+      geography: geography.available ? "ok" : "unavailable",
     },
   };
 }

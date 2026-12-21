@@ -21,7 +21,7 @@ import {
   type PersonRow,
   type WeeklyNotes,
 } from "./api";
-import { DEMO_DEFS, DEMO_PEOPLE, demoSnapshot } from "./demo";
+import { DEMO_DEFS, DEMO_PEOPLE, demoAreaLoader, demoSnapshot } from "./demo";
 import { formatAsOf, rangeFor } from "./format";
 import { Drawer, FilterBar, RecSkeleton, SourceChip, StaleBanner } from "./ui";
 import { OverviewView, PeopleList, PipelineView, ScoutsView, SourcesView, WeeklyView } from "./views";
@@ -197,7 +197,7 @@ export function RecruitmentAnalyticsPage({ standalone = false }: { standalone?: 
                 <OverviewView snap={snap} onOpen={(metric, extra) => void openList(metric, extra)} onPerson={(id) => void openList("stuck", { personId: id })} />
                 {officer ? null : (
                   <>
-                    <ScoutsView snap={snap} onScout={setScoutId} onDistrict={(name) => setParam("district", name)} />
+                    <ScoutsView snap={snap} onScout={setScoutId} onDistrict={(name) => setParam("district", name)} loadArea={demoKind ? demoAreaLoader : undefined} />
                     <WeeklyView
                       snap={snap}
                       weeks={weeks}

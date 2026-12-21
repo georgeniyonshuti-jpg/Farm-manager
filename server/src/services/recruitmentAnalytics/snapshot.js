@@ -282,6 +282,14 @@ export function buildSnapshot(people, options = {}) {
       byDistrict: scoutDistricts(scoutRows),
     },
     supplyDemand: supply,
+    geography: options.geography || {
+      available: false,
+      reason: "Sales geography was not loaded.",
+      generatedAt: now.toISOString(),
+      definitions: {},
+      totals: {},
+      places: [],
+    },
     stated,
     trends: trendBlock(facts, { to, now }),
     quality: {
