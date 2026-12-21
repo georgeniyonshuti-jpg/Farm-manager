@@ -1,3 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Clevafarm">
-  <image href="/logo.png" width="1024" height="1024" preserveAspectRatio="xMidYMid meet"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cleva Farm">
+  <!-- Family tile: Farm green #0F8F78 + amber #d97706 crest. Flat bird head. -->
+  <rect width="512" height="512" rx="112" fill="#0F8F78"/>
+  <!-- White chicken / bird head facing left -->
+  <path fill="#f8fafc" d="
+    M400 300
+    C400 188 318 108 220 108
+    C168 108 124 132 98 172
+    L48 148
+    L78 198
+    C58 234 56 278 78 318
+    C118 390 210 420 292 404
+    C360 392 400 356 400 300
+    Z"/>
+  <!-- Amber crest -->
+  <path fill="#d97706" d="
+    M168 128
+    C188 78 240 68 278 96
+    C310 72 348 88 358 124
+    C332 112 302 122 284 144
+    C252 112 204 112 168 128
+    Z"/>
+  <!-- Beak -->
+  <path fill="#f8fafc" d="M98 172 L28 196 L90 220 Z"/>
+  <!-- Eye -->
+  <circle cx="188" cy="228" r="20" fill="#0F8F78"/>
 </svg>
