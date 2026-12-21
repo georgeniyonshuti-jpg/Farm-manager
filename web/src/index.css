@@ -1162,14 +1162,12 @@ html[data-locale-switching="1"] .locale-fade {
 .district-map-frame {
   position: relative;
   width: 100%;
-  max-width: 640px;
   min-height: 320px;
-  margin-inline: auto;
   overflow: hidden;
   border: 1px solid var(--border-color);
   border-radius: 12px;
   background: var(--surface-subtle);
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 16 / 9;
 }
 
 .district-map {
