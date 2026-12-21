@@ -80,11 +80,9 @@ function sameArea(a: SalesGeoArea | null, district: string, sector: string | nul
 export function DistrictMap({
   geography,
   loadArea,
-  onSelect,
 }: {
   geography: SalesGeographySnapshot | null | undefined;
   loadArea?: (area: SalesGeoArea) => Promise<SalesGeoAreaDetail>;
-  onSelect?: (district: string) => void;
 }) {
   const { token } = useAuth();
   const figureRef = useRef<HTMLElement | null>(null);
@@ -143,7 +141,6 @@ export function DistrictMap({
     setSelectedArea({ district, sector });
     setSelectedKind(kind);
     setDetailReload(0);
-    onSelect?.(district);
   }
 
   useEffect(() => {

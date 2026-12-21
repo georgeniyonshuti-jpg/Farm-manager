@@ -405,12 +405,10 @@ function ChannelLine({ row, onOpen, onAddSpend }: { row: ChannelRow; onOpen: () 
 export function ScoutsView({
   snap,
   onScout,
-  onDistrict,
   loadArea,
 }: {
   snap: CommandSnapshot;
   onScout: (personId: string) => void;
-  onDistrict?: (district: string) => void;
   loadArea?: (area: SalesGeoArea) => Promise<SalesGeoAreaDetail>;
 }) {
   const rows = snap.scouts?.rows || [];
@@ -459,7 +457,7 @@ export function ScoutsView({
       </div>
       <section className="rec-card">
         <h2>Sales geography</h2>
-        <DistrictMap geography={snap.geography} loadArea={loadArea} onSelect={onDistrict} />
+        <DistrictMap geography={snap.geography} loadArea={loadArea} />
         {supply && supply.available === false ? (
           <p className="mt-3 type-caption text-[var(--text-secondary)]">
             {supply.reason || "Supply and demand are not available."}

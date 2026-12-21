@@ -197,7 +197,7 @@ export function RecruitmentAnalyticsPage({ standalone = false }: { standalone?: 
                 <OverviewView snap={snap} onOpen={(metric, extra) => void openList(metric, extra)} onPerson={(id) => void openList("stuck", { personId: id })} />
                 {officer ? null : (
                   <>
-                    <ScoutsView snap={snap} onScout={setScoutId} onDistrict={(name) => setParam("district", name)} loadArea={demoKind ? demoAreaLoader : undefined} />
+                    <ScoutsView snap={snap} onScout={setScoutId} loadArea={demoKind ? demoAreaLoader : undefined} />
                     <WeeklyView
                       snap={snap}
                       weeks={weeks}
