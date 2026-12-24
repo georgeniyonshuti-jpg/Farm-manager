@@ -366,15 +366,13 @@ export async function syncClevaUserFromIdentity(identity, deps) {
     upsertUser,
     persistUserToDb,
     hashPassword,
-    usersByEmail,
-    usersById,
+    findUserByEmail,
     getCompanyById,
     dbQuery,
   } = deps;
 
   const email = String(identity.email || "").trim().toLowerCase();
-  const existingId = usersByEmail.get(email);
-  const existing = existingId ? usersById.get(existingId) : null;
+  const existing = await findUserByEmail(email);
   const idpUrl = identity.idpOrigin || identity.idp_url || defaultIdpOrigin();
   const platformSuper = isPlatformSuperuserIdentity(identity);
 
