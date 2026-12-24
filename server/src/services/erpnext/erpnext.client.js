@@ -3,45 +3,30 @@
  * Auth: API key (server-to-server) or session cookie passthrough (user-initiated).
  */
 
+import { withErpAuth } from "./siteKeys.js";
+
 const ERPNEXT_BASE_URL = (process.env.ERPNEXT_BASE_URL || "http://localhost:8080").replace(/\/+$/, "");
 const ERPNEXT_API_KEY = process.env.ERPNEXT_API_KEY || "";
 const ERPNEXT_API_SECRET = process.env.ERPNEXT_API_SECRET || "";
-
-function ensureCredentials() {
-  const missing = [];
-  if (!ERPNEXT_API_KEY) missing.push("ERPNEXT_API_KEY");
-  if (!ERPNEXT_API_SECRET) missing.push("ERPNEXT_API_SECRET");
-  if (missing.length) {
-    throw new Error(`Missing ERPNext credentials: ${missing.join(", ")}`);
-  }
-}
-
-function getApiKeyHeader() {
-  ensureCredentials();
-  return `token ${ERPNEXT_API_KEY}:${ERPNEXT_API_SECRET}`;
-}
-
-function buildAuthHeaders(sessionCookie) {
-  if (sessionCookie) {
-    return { Cookie: sessionCookie };
-  }
-  return { Authorization: getApiKeyHeader() };
-}
 
 async function erpnextFetch(path, options = {}, sessionCookie = null) {
   const base = String(options.baseUrl || ERPNEXT_BASE_URL).replace(/\/+$/, "");
   const { baseUrl: _ignored, ...fetchOptions } = options;
   const url = `${base}${path.startsWith("/") ? path : `/${path}`}`;
-  const res = await fetch(url, {
-    ...fetchOptions,
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      ...buildAuthHeaders(sessionCookie),
-      ...fetchOptions.headers,
-    },
-    credentials: sessionCookie ? "include" : "omit",
-  });
+  const send = (authHeaders) =>
+    fetch(url, {
+      ...fetchOptions,
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        ...authHeaders,
+        ...fetchOptions.headers,
+      },
+      credentials: sessionCookie ? "include" : "omit",
+    });
+  const res = sessionCookie
+    ? await send({ Cookie: sessionCookie })
+    : await withErpAuth(base, (authorization) => send({ Authorization: authorization }));
 
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {

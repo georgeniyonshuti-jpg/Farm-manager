@@ -123,6 +123,8 @@ import {
   syncMortalityReviewToErp,
 } from "./src/services/vetLogMortalityReview.js";
 import { initErpnextConfigDb } from "./src/services/erpnext/erpnext.config.js";
+import { initErpSiteKeysDb } from "./src/services/erpnext/siteKeys.js";
+import erpSiteKeysRouter from "./src/routes/erp-site-keys.routes.js";
 import {
   isPlatformSuperuser,
   assertSameCompany,
@@ -1948,6 +1950,7 @@ if (dbPool) {
   initClevaFarmEntitiesRouter(dbQuery);
   initErpnextWebhookRouter(dbQuery);
   initErpnextConfigDb(dbQuery);
+  initErpSiteKeysDb(dbQuery);
 }
 
 function parseOptionalIsoDate(value) {
@@ -11697,6 +11700,7 @@ app.get("/api/farm/weigh-in-trends", requireAuth, requireFarmAccess, requireAnyP
 app.use("/api/ias41", requireAuth, ias41Router);
 app.use("/api/farm-sales", requireAuth, farmSalesRouter);
 app.use("/api/pipeline", requireAuth, pipelineRouter);
+app.use("/api/internal/erp-site-key", erpSiteKeysRouter);
 app.use("/api/internal/crm", createCrmInternalRouter({ dbQuery, hasDb }));
 app.use("/api/crm", requireAuth, createCrmStaffRouter({ dbQuery, hasDb }));
 app.use(

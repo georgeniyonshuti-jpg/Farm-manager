@@ -7,6 +7,7 @@
 
 import crypto from "crypto";
 import { exchangeOAuthToken } from "./erpnext/erpnext.client.js";
+import { withErpAuth } from "./erpnext/siteKeys.js";
 import {
   ensureFarmCompanyForErp,
   getErpnextCompanyLinks,
@@ -269,13 +270,12 @@ export async function fetchClevaUserExists(email, idpOrigin) {
   const key = process.env.ERPNEXT_API_KEY || "";
   const secret = process.env.ERPNEXT_API_SECRET || "";
   if (!key || !secret) return false;
-  const res = await fetch(url, {
-    headers: {
-      Accept: "application/json",
-      Authorization: `token ${key}:${secret}`,
-    },
-    signal: AbortSignal.timeout(10_000),
-  });
+  const res = await withErpAuth(origin, (authorization) =>
+    fetch(url, {
+      headers: { Accept: "application/json", Authorization: authorization },
+      signal: AbortSignal.timeout(10_000),
+    })
+  );
   const body = await res.json().catch(() => ({}));
   if (!res.ok) return false;
   const message = unwrapMessage(body);
