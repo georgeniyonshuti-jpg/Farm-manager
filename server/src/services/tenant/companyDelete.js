@@ -80,11 +80,7 @@ export function invalidateSessionsForCompany(sessions, usersById, companyId) {
       userIds.add(String(user.id));
     }
   }
-  for (const [token, session] of sessions.entries()) {
-    if (userIds.has(String(session.userId))) {
-      sessions.delete(token);
-    }
-  }
+  sessions.deleteForUsers(userIds);
   return userIds.size;
 }
 

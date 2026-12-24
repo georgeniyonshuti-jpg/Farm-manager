@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createSessionStore } from "../src/services/sessionStore.js";
 import {
   DEFAULT_COMPANY_ID,
   assertCompanyDeletable,
@@ -34,11 +35,8 @@ describe("companyDelete helpers", () => {
   });
 
   it("invalidateSessionsForCompany removes sessions for tenant users only", () => {
-    const sessions = new Map([
-      ["t1", { userId: "u1", exp: Date.now() + 1000 }],
-      ["t2", { userId: "u2", exp: Date.now() + 1000 }],
-      ["t3", { userId: "u3", exp: Date.now() + 1000 }],
-    ]);
+    const sessions = createSessionStore({ hasDb: () => false, dbQuery: async () => ({ rows: [] }) });
+    for (const n of [1, 2, 3]) sessions.set(`t${n}`, { userId: `u${n}`, exp: Date.now() + 1000 });
     const usersById = new Map([
       ["u1", { id: "u1", companyId: COMPANY_A }],
       ["u2", { id: "u2", companyId: COMPANY_B }],
@@ -46,9 +44,9 @@ describe("companyDelete helpers", () => {
     ]);
     const removed = invalidateSessionsForCompany(sessions, usersById, COMPANY_A);
     assert.equal(removed, 2);
-    assert.equal(sessions.has("t1"), false);
-    assert.equal(sessions.has("t2"), true);
-    assert.equal(sessions.has("t3"), false);
+    assert.equal(sessions.get("t1"), null);
+    assert.equal(sessions.get("t2").userId, "u2");
+    assert.equal(sessions.get("t3"), null);
   });
 
   it("deleteCompanyHard clears pipeline matches and lots for the tenant", async () => {

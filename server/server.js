@@ -82,6 +82,7 @@ import farmPayrollClosuresRouter, { initFarmPayrollClosuresRouter } from "./src/
 import erpnextRouter from "./src/routes/erpnext.routes.js";
 import { createInsightsRouter } from "./src/routes/insights.routes.js";
 import { createRecruitmentAnalyticsRouter } from "./src/routes/recruitmentAnalytics.routes.js";
+import { createSessionStore } from "./src/services/sessionStore.js";
 import { createUserLookup } from "./src/services/userLookup.js";
 import erpnextWebhookRouter, { initErpnextWebhookRouter } from "./src/routes/erpnext-webhooks.routes.js";
 import clevafarmEntitiesRouter, { initClevaFarmEntitiesRouter } from "./src/routes/clevafarmEntities.routes.js";
@@ -472,8 +473,7 @@ function requireAnyPageAccess(pageKeys) {
   };
 }
 
-/** @type {Map<string, { userId: string, exp: number }>} */
-const sessions = new Map();
+const sessions = createSessionStore({ hasDb, dbQuery });
 
 /** @type {Map<string, object>} */
 const usersById = new Map();
@@ -3602,9 +3602,7 @@ app.delete("/api/users/:id", requireAuth, requireUserManagementAccess, requirePa
   }
   usersById.delete(id);
   usersByEmail.delete(String(existing.email).toLowerCase());
-  for (const [sid, s] of sessions) {
-    if (String(s.userId) === id) sessions.delete(sid);
-  }
+  sessions.deleteForUsers([id]);
   appendAudit(req.authUser.id, req.authUser.role, "user.remove", "user", id, {
     email: existing.email,
     role: existing.role,
@@ -11952,6 +11950,11 @@ app.use((err, _req, res, _next) => {
         ensureDemoUsersForNonProd();
         console.log("[INFO]", `[startup] users seeded after sync error (demo mode): ${usersById.size}`);
       }
+    }
+    try {
+      console.log("[INFO]", `[startup] sessions loaded from db: ${await sessions.load()}`);
+    } catch (e) {
+      console.error("[ERROR]", "[startup] session load, everyone has to sign in again:", e instanceof Error ? e.message : e);
     }
     try {
       const backfilled = await backfillAuditEventsToDb();
