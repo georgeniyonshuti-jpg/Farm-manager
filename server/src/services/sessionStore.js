@@ -84,10 +84,11 @@ export function createSessionStore({ hasDb, dbQuery, retryMs = RETRY_MS }) {
       endByHashes([hashToken(token)]);
     },
 
-    /** Signs these users out everywhere. */
-    deleteForUsers(userIds) {
+    /** Signs these users out everywhere, except on the device holding `keepToken`. */
+    deleteForUsers(userIds, { keepToken = null } = {}) {
       const ids = new Set([...userIds].map(String));
-      endByHashes([...byHash].filter(([, s]) => ids.has(s.userId)).map(([hash]) => hash));
+      const keep = keepToken ? hashToken(keepToken) : null;
+      endByHashes([...byHash].filter(([hash, s]) => ids.has(s.userId) && hash !== keep).map(([hash]) => hash));
     },
 
     /** Call once at startup, before requests are accepted. */

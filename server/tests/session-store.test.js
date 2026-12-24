@@ -83,6 +83,17 @@ test("signing a user out everywhere leaves others signed in", async () => {
   assert.deepEqual(["a1", "a2", "b1"].map((t) => after.get(t)?.userId ?? null), [null, null, "b"]);
 });
 
+test("a password change can keep the device it was made on", async () => {
+  const db = fakeDb();
+  const store = start(db);
+  for (const [tok, userId] of [["a1", "a"], ["a2", "a"], ["b1", "b"]]) store.set(tok, { userId, exp: Date.now() + WEEK });
+  store.deleteForUsers(["a"], { keepToken: "a2" });
+  await store.flush();
+  const after = start(db);
+  await after.load();
+  assert.deepEqual(["a1", "a2", "b1"].map((t) => after.get(t)?.userId ?? null), [null, "a", "b"]);
+});
+
 test("a sign-out the database missed is saved once it is back", async () => {
   const db = fakeDb();
   const store = start(db);

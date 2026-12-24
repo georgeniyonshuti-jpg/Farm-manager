@@ -23,6 +23,7 @@ function escapeHtml(s) {
  *   findUserByEmail: (email: string) => Promise<any | null> | any | null,
  *   hashPassword: (pw: string) => string,
  *   upsertUser: (user: any) => Promise<void> | void,
+ *   signOutEverywhere: (userId: string) => void,
  *   fetchClevaUserExists?: (email: string) => Promise<boolean>,
  *   frontendUrl: string,
  *   erpUrl: string,
@@ -173,6 +174,7 @@ export function createPasswordResetService(deps) {
     user.passwordHash = deps.hashPassword(newPassword);
     user.mustChangePassword = false;
     await deps.upsertUser(user);
+    deps.signOutEverywhere(user.id);
     await dropToken(tokenHash, user.id);
     return { ok: true };
   }

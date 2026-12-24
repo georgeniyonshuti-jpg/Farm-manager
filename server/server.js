@@ -331,6 +331,7 @@ const passwordReset = createPasswordResetService({
     upsertUser(user);
     await persistUserToDb(user);
   },
+  signOutEverywhere: (userId) => sessions.deleteForUsers([userId]),
   fetchClevaUserExists,
   frontendUrl: FRONTEND_BASE_URL,
   erpUrl: ERP_BASE_URL,
@@ -994,11 +995,15 @@ function newSessionId() {
   return crypto.randomBytes(32).toString("hex");
 }
 
-function getSessionFromRequest(req) {
+function getTokenFromRequest(req) {
   const h = req.headers.authorization;
-  if (!h || !h.startsWith("Bearer ")) return null;
-  const sid = h.slice("Bearer ".length).trim();
-  const s = sessions.get(sid);
+  return h?.startsWith("Bearer ") ? h.slice("Bearer ".length).trim() : null;
+}
+
+function getSessionFromRequest(req) {
+  const token = getTokenFromRequest(req);
+  if (!token) return null;
+  const s = sessions.get(token);
   if (!s || s.exp < Date.now()) return null;
   return s;
 }
@@ -3266,9 +3271,8 @@ app.post("/api/auth/reset-password", async (req, res) => {
 });
 
 app.post("/api/auth/logout", requireAuth, (req, res) => {
-  const h = req.headers.authorization;
-  const sid = h?.startsWith("Bearer ") ? h.slice("Bearer ".length).trim() : null;
-  if (sid) sessions.delete(sid);
+  const token = getTokenFromRequest(req);
+  if (token) sessions.delete(token);
   appendAudit(req.authUser.id, req.authUser.role, "auth.logout", "session", null, {});
   res.json({ ok: true });
 });
@@ -3302,6 +3306,7 @@ app.post("/api/auth/change-password", requireAuth, async (req, res) => {
     return;
   }
   updateUserRecord(user, updated);
+  sessions.deleteForUsers([user.id], { keepToken: getTokenFromRequest(req) });
   appendAudit(user.id, user.role, "auth.change_password", "user", user.id, {});
   res.json({ user: sanitizeUser(updated) });
 });
@@ -3559,6 +3564,8 @@ app.put("/api/users/:id", requireAuth, requireUserManagementAccess, requirePageA
     return;
   }
   const updated = updateUserRecord(existing, updatedDraft);
+  // The kept token only matters to someone editing their own account.
+  if (password.trim()) sessions.deleteForUsers([id], { keepToken: getTokenFromRequest(req) });
   appendAudit(req.authUser.id, req.authUser.role, "user.update", "user", id, {
     role,
     businessUnitAccess,
