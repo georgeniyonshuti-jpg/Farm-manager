@@ -47,7 +47,7 @@ const erpAccepts = (...ok) => erpAnswers((auth) => (ok.includes(auth) ? 200 : 40
 const auths = () => sent.map((s) => s.auth);
 
 function call(method, body, secret = process.env.PROVISION_API_SECRET) {
-  return realFetch(api, {
+  return realFetch(method === "POST" ? `${api}/check` : api, {
     method,
     headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -103,6 +103,16 @@ describe("ERP site keys", () => {
     }
   });
 
+  it("gets through when the site switches keys between the two tries", async () => {
+    await save();
+    erpAnswers(() => (sent.length === 3 ? 200 : 401));
+    await callMethodOnBase(SITE, "x.y", { body: { a: 1 } });
+    assert.deepEqual(auths(), [OWN, PLATFORM, OWN]);
+    erpAccepts();
+    await assert.rejects(callMethodOnBase(SITE, "x.y"));
+    assert.deepEqual(auths(), [OWN, PLATFORM, OWN]);
+  });
+
   it("falls back to the platform key when the stored key cannot be read", async () => {
     await save();
     erpAccepts(OWN, PLATFORM);
@@ -112,6 +122,23 @@ describe("ERP site keys", () => {
     table.set("https://other.cleva.rw", table.get(SITE));
     await callMethodOnBase("https://other.cleva.rw", "x.y");
     assert.deepEqual(auths(), [PLATFORM, PLATFORM]);
+  });
+
+  it("checks the own key on the site without falling back", async () => {
+    const check = async () => (await call("POST", { idp_url: SITE })).json();
+    erpAccepts(PLATFORM);
+    assert.deepEqual(await check(), { ok: false, origin: SITE, has_key: false, status: null });
+    await save();
+    assert.deepEqual(await check(), { ok: false, origin: SITE, has_key: true, status: 401 });
+    erpAccepts(OWN);
+    assert.deepEqual(await check(), { ok: true, origin: SITE, has_key: true, status: 200 });
+    assert.deepEqual(auths(), [OWN]);
+    globalThis.fetch = async () => {
+      throw new Error("no route");
+    };
+    assert.deepEqual(await check(), { ok: false, origin: SITE, has_key: true, status: 0 });
+    assert.equal((await call("POST", { idp_url: SITE }, "wrong")).status, 401);
+    assert.equal((await call("POST", { idp_url: "https://evil.com" })).status, 422);
   });
 
   it("stores the secret encrypted and never answers with it", async () => {

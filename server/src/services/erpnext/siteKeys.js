@@ -89,6 +89,26 @@ async function siteAuthorization(origin) {
   }
 }
 
+/**
+ * Try a site's own key on that site, never falling back to the platform key. The move script
+ * asks this before it relies on the key. `status` is 0 when the site did not answer.
+ */
+export async function checkSiteKey(origin) {
+  const authorization = await siteAuthorization(origin);
+  if (!authorization) return { hasKey: false, status: null };
+  try {
+    const res = await fetch(`${origin}/api/method/frappe.auth.get_logged_user`, {
+      headers: { Authorization: authorization },
+      redirect: "manual",
+      signal: AbortSignal.timeout(15_000),
+    });
+    await res.body?.cancel();
+    return { hasKey: true, status: res.status };
+  } catch {
+    return { hasKey: true, status: 0 };
+  }
+}
+
 function platformAuthorization() {
   const key = process.env.ERPNEXT_API_KEY || "";
   const secret = process.env.ERPNEXT_API_SECRET || "";
@@ -113,5 +133,9 @@ export async function withErpAuth(baseUrl, send) {
   await res.body?.cancel();
   // Watched during the move: the platform key can be retired once this line stops appearing.
   console.warn(`[erp-keys] ${origin} refused its own key; using the platform key`);
-  return send(platform);
+  const fallback = await send(platform);
+  if (fallback.status !== 401) return fallback;
+  // The site may have switched to its own key between the two requests.
+  await fallback.body?.cancel();
+  return send(own);
 }

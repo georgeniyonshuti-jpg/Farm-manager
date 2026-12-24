@@ -9,7 +9,7 @@ import express from "express";
 import { z } from "zod";
 import { isAllowedIdpOrigin, normalizeIdpOrigin } from "../services/clevaSso.js";
 import { getErpnextBaseUrl } from "../services/erpnext/erpnext.client.js";
-import { canStoreSiteKeys, removeSiteKey, saveSiteKey, siteKeysDbReady } from "../services/erpnext/siteKeys.js";
+import { canStoreSiteKeys, checkSiteKey, removeSiteKey, saveSiteKey, siteKeysDbReady } from "../services/erpnext/siteKeys.js";
 
 const router = express.Router();
 
@@ -51,6 +51,14 @@ router.put("/", async (req, res) => {
   }
   console.log(`[erp-keys] ${origin}: key saved`);
   res.json({ ok: true, origin });
+});
+
+router.post("/check", async (req, res) => {
+  if (!canStoreSiteKeys()) return res.status(503).json({ error: "ERP_KEYS_ENCRYPTION_KEY is not configured" });
+  const origin = erpSiteOrigin(req.body?.idp_url);
+  if (!origin) return res.status(422).json({ error: "idp_url is not an allowed Cleva ERP origin" });
+  const { hasKey, status } = await checkSiteKey(origin);
+  res.json({ ok: status === 200, origin, has_key: hasKey, status });
 });
 
 router.delete("/", async (req, res) => {
