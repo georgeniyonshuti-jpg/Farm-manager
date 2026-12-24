@@ -771,18 +771,17 @@ export function createSaasRouter(deps) {
     const stripeKey = process.env.STRIPE_SECRET_KEY;
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
     try {
-      let event = req.body;
-      if (stripeKey && webhookSecret && req.rawBody && Buffer.isBuffer(req.rawBody)) {
-        const { default: Stripe } = await import("stripe");
-        const stripe = new Stripe(stripeKey);
-        const sig = req.headers["stripe-signature"];
-        event = stripe.webhooks.constructEvent(req.rawBody, sig, webhookSecret);
-      } else if (typeof req.body === "object" && req.body !== null) {
-        event = req.body;
-      } else {
-        res.status(400).json({ error: "Invalid webhook payload" });
+      // Only events Stripe signed: this route can switch a company back on.
+      if (!stripeKey || !webhookSecret || !Buffer.isBuffer(req.rawBody)) {
+        res.status(400).json({ error: "Webhook signature could not be checked" });
         return;
       }
+      const { default: Stripe } = await import("stripe");
+      const event = new Stripe(stripeKey).webhooks.constructEvent(
+        req.rawBody,
+        req.headers["stripe-signature"],
+        webhookSecret
+      );
 
       if (!hasDb()) {
         res.json({ received: true });

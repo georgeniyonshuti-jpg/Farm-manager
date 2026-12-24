@@ -72,9 +72,9 @@ async function fetchBootstrap(token: string): Promise<BootstrapPayload> {
     signal: AbortSignal.timeout(8000),
   });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 429) {
+  if (res.status === 429 || res.status === 402) {
     const err = new Error((data as { error?: string }).error ?? "Too many requests. Wait a moment.");
-    (err as Error & { status?: number }).status = 429;
+    (err as Error & { status?: number }).status = res.status;
     throw err;
   }
   if (!res.ok) {
@@ -169,7 +169,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           seedFieldHub(t, boot.fieldHub);
           setActiveWorkspaceState(defaultWorkspaceForUser(applied.user));
         } catch (e) {
-          if ((e as { status?: number }).status === 429) {
+          // 402: the account is paused; the lock screen shows and the session is kept for when it opens.
+          if ([402, 429].includes((e as { status?: number }).status ?? 0)) {
             if (!cancelled) setBootstrapped(true);
             return;
           }
