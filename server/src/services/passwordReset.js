@@ -20,9 +20,10 @@ function escapeHtml(s) {
  * @param {{
  *   hasDb: () => boolean,
  *   dbQuery: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }>,
- *   findUserByEmail: (email: string) => any | null,
+ *   findUserByEmail: (email: string) => Promise<any | null> | any | null,
  *   hashPassword: (pw: string) => string,
  *   upsertUser: (user: any) => Promise<void> | void,
+ *   signOutEverywhere: (userId: string) => void,
  *   fetchClevaUserExists?: (email: string) => Promise<boolean>,
  *   frontendUrl: string,
  *   erpUrl: string,
@@ -87,7 +88,7 @@ export function createPasswordResetService(deps) {
 
   async function requestPasswordReset(emailRaw) {
     const email = String(emailRaw || "").trim().toLowerCase();
-    const user = deps.findUserByEmail(email);
+    const user = await deps.findUserByEmail(email);
     const smtp = smtpConfigFromEnv();
     const erpForgot = `${deps.erpUrl.replace(/\/$/, "")}/login#forgot`;
 
@@ -162,7 +163,7 @@ export function createPasswordResetService(deps) {
       return { ok: false, error: "Reset link is invalid or expired" };
     }
 
-    const user = deps.findUserByEmail(row.email) || null;
+    const user = (await deps.findUserByEmail(row.email)) || null;
     // Prefer id lookup if find by email fails (email changed) — callers pass map by id via findUserByEmail only.
     // We store email at request time; find by that email.
     if (!user || user.id !== row.userId || user.authSource === "cleva") {
@@ -173,6 +174,7 @@ export function createPasswordResetService(deps) {
     user.passwordHash = deps.hashPassword(newPassword);
     user.mustChangePassword = false;
     await deps.upsertUser(user);
+    deps.signOutEverywhere(user.id);
     await dropToken(tokenHash, user.id);
     return { ok: true };
   }

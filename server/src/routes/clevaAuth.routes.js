@@ -33,8 +33,7 @@ export function createClevaAuthRouter(deps) {
     persistUserToDb,
     sanitizeUser,
     appendAudit,
-    usersByEmail,
-    usersById,
+    findUserByEmail,
   } = deps;
 
   const router = Router();
@@ -191,8 +190,7 @@ export function createClevaAuthRouter(deps) {
         upsertUser,
         persistUserToDb,
         hashPassword,
-        usersByEmail,
-        usersById,
+        findUserByEmail,
         getCompanyById,
         dbQuery,
       });

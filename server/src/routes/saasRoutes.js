@@ -79,7 +79,7 @@ export function createSaasRouter(deps) {
     upsertUser,
     sanitizeUser,
     appendAudit,
-    usersByEmail,
+    findUserByEmail,
     usersById,
     scrubCompanyFromMemory,
     dbPool,
@@ -226,8 +226,14 @@ export function createSaasRouter(deps) {
         return;
       }
     }
-    if (usersByEmail.has(email)) {
-      fail(409, { error: "An account with this email already exists.", code: "email_taken" });
+    try {
+      if (await findUserByEmail(email)) {
+        fail(409, { error: "An account with this email already exists.", code: "email_taken" });
+        return;
+      }
+    } catch (e) {
+      console.error("[ERROR]", "[signup] email lookup:", e instanceof Error ? e.message : e);
+      fail(503, { error: "Database unavailable. Please retry shortly." });
       return;
     }
     try {

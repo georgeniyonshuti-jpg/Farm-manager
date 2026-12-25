@@ -82,6 +82,8 @@ import farmPayrollClosuresRouter, { initFarmPayrollClosuresRouter } from "./src/
 import erpnextRouter from "./src/routes/erpnext.routes.js";
 import { createInsightsRouter } from "./src/routes/insights.routes.js";
 import { createRecruitmentAnalyticsRouter } from "./src/routes/recruitmentAnalytics.routes.js";
+import { createSessionStore } from "./src/services/sessionStore.js";
+import { createUserLookup } from "./src/services/userLookup.js";
 import erpnextWebhookRouter, { initErpnextWebhookRouter } from "./src/routes/erpnext-webhooks.routes.js";
 import clevafarmEntitiesRouter, { initClevaFarmEntitiesRouter } from "./src/routes/clevafarmEntities.routes.js";
 import { initErpnextDb } from "./src/services/erpnext/erpnext.syncLog.js";
@@ -121,6 +123,8 @@ import {
   syncMortalityReviewToErp,
 } from "./src/services/vetLogMortalityReview.js";
 import { initErpnextConfigDb } from "./src/services/erpnext/erpnext.config.js";
+import { initErpSiteKeysDb } from "./src/services/erpnext/siteKeys.js";
+import erpSiteKeysRouter from "./src/routes/erp-site-keys.routes.js";
 import {
   isPlatformSuperuser,
   assertSameCompany,
@@ -326,15 +330,13 @@ const ERP_BASE_URL = String(process.env.ERPNEXT_BASE_URL || "https://erp.clevacr
 const passwordReset = createPasswordResetService({
   hasDb,
   dbQuery,
-  findUserByEmail: (email) => {
-    const id = usersByEmail.get(String(email || "").trim().toLowerCase());
-    return id ? usersById.get(id) ?? null : null;
-  },
+  findUserByEmail: (email) => findUserByEmail(email),
   hashPassword,
   upsertUser: async (user) => {
     upsertUser(user);
     await persistUserToDb(user);
   },
+  signOutEverywhere: (userId) => sessions.deleteForUsers([userId]),
   fetchClevaUserExists,
   frontendUrl: FRONTEND_BASE_URL,
   erpUrl: ERP_BASE_URL,
@@ -477,8 +479,7 @@ function requireAnyPageAccess(pageKeys) {
   };
 }
 
-/** @type {Map<string, { userId: string, exp: number }>} */
-const sessions = new Map();
+const sessions = createSessionStore({ hasDb, dbQuery });
 
 /** @type {Map<string, object>} */
 const usersById = new Map();
@@ -756,8 +757,8 @@ async function persistUserToDb(row) {
   );
 }
 
-async function syncUsersFromDbToMemory() {
-  if (!hasDb()) return 0;
+/** Active users as kept in memory: all of them, or only those with this email. */
+async function loadUsersFromDb(email = null) {
   const result = await dbQuery(
     `SELECT
       u.id::text AS id,
@@ -776,31 +777,38 @@ async function syncUsersFromDbToMemory() {
       COALESCE(u.must_change_password, false) AS "mustChangePassword"
     FROM users u
     LEFT JOIN companies c ON c.id = u.company_id
-    WHERE u.is_active IS NOT FALSE
-    ORDER BY u.created_at ASC NULLS LAST`
+    WHERE u.is_active IS NOT FALSE AND ($1::text IS NULL OR lower(u.email) = $1::text)
+    ORDER BY u.created_at ASC NULLS LAST`,
+    [email]
   );
+  return result.rows.map((row) => ({
+    id: String(row.id),
+    email: String(row.email).toLowerCase(),
+    displayName: String(row.displayName),
+    passwordHash: String(row.passwordHash ?? ""),
+    role: String(row.role ?? "laborer"),
+    businessUnitAccess: String(row.businessUnitAccess ?? "farm"),
+    canViewSensitiveFinancial: Boolean(row.canViewSensitiveFinancial),
+    departmentKeys: parseStringArray(row.departmentKeys, []),
+    pageAccess: normalizePageAccess(parseStringArray(row.pageAccess, []), PAGE_ACCESS_KEYS),
+    companyId: row.companyId ? String(row.companyId) : DEFAULT_COMPANY_ID,
+    companySlug: row.companySlug ? String(row.companySlug) : "default-farm",
+    companyName: row.companyName ? String(row.companyName) : "Default farm",
+    authSource: row.authSource === "cleva" ? "cleva" : "local",
+    mustChangePassword: Boolean(row.mustChangePassword),
+  }));
+}
+
+async function syncUsersFromDbToMemory() {
+  if (!hasDb()) return 0;
+  const users = await loadUsersFromDb();
   usersById.clear();
   usersByEmail.clear();
-  for (const row of result.rows) {
-    upsertUser({
-      id: String(row.id),
-      email: String(row.email).toLowerCase(),
-      displayName: String(row.displayName),
-      passwordHash: String(row.passwordHash ?? ""),
-      role: String(row.role ?? "laborer"),
-      businessUnitAccess: String(row.businessUnitAccess ?? "farm"),
-      canViewSensitiveFinancial: Boolean(row.canViewSensitiveFinancial),
-      departmentKeys: parseStringArray(row.departmentKeys, []),
-      pageAccess: normalizePageAccess(parseStringArray(row.pageAccess, []), PAGE_ACCESS_KEYS),
-      companyId: row.companyId ? String(row.companyId) : DEFAULT_COMPANY_ID,
-      companySlug: row.companySlug ? String(row.companySlug) : "default-farm",
-      companyName: row.companyName ? String(row.companyName) : "Default farm",
-      authSource: row.authSource === "cleva" ? "cleva" : "local",
-      mustChangePassword: Boolean(row.mustChangePassword),
-    });
-  }
-  return result.rowCount ?? 0;
+  for (const user of users) upsertUser(user);
+  return users.length;
 }
+
+const findUserByEmail = createUserLookup({ hasDb, usersByEmail, usersById, loadUsersFromDb, upsertUser });
 
 function updateUserRecord(existing, patch) {
   const next = {
@@ -992,11 +1000,15 @@ function newSessionId() {
   return crypto.randomBytes(32).toString("hex");
 }
 
-function getSessionFromRequest(req) {
+function getTokenFromRequest(req) {
   const h = req.headers.authorization;
-  if (!h || !h.startsWith("Bearer ")) return null;
-  const sid = h.slice("Bearer ".length).trim();
-  const s = sessions.get(sid);
+  return h?.startsWith("Bearer ") ? h.slice("Bearer ".length).trim() : null;
+}
+
+function getSessionFromRequest(req) {
+  const token = getTokenFromRequest(req);
+  if (!token) return null;
+  const s = sessions.get(token);
   if (!s || s.exp < Date.now()) return null;
   return s;
 }
@@ -1940,6 +1952,7 @@ if (dbPool) {
   initClevaFarmEntitiesRouter(dbQuery);
   initErpnextWebhookRouter(dbQuery);
   initErpnextConfigDb(dbQuery);
+  initErpSiteKeysDb(dbQuery);
 }
 
 function parseOptionalIsoDate(value) {
@@ -3173,8 +3186,14 @@ app.post("/api/auth/login", async (req, res) => {
   const payload = loginParsed.data;
   const email = payload.email.trim().toLowerCase();
   const password = payload.password;
-  const uid = usersByEmail.get(email);
-  let u = uid ? usersById.get(uid) : null;
+  let u;
+  try {
+    u = await findUserByEmail(email);
+  } catch (e) {
+    console.error("[ERROR]", "[auth] login lookup:", e instanceof Error ? e.message : e);
+    res.status(503).json({ error: "Could not sign you in right now. Please retry shortly." });
+    return;
+  }
 
   if (u?.authSource === "cleva") {
     res.status(401).json({
@@ -3257,9 +3276,8 @@ app.post("/api/auth/reset-password", async (req, res) => {
 });
 
 app.post("/api/auth/logout", requireAuth, (req, res) => {
-  const h = req.headers.authorization;
-  const sid = h?.startsWith("Bearer ") ? h.slice("Bearer ".length).trim() : null;
-  if (sid) sessions.delete(sid);
+  const token = getTokenFromRequest(req);
+  if (token) sessions.delete(token);
   appendAudit(req.authUser.id, req.authUser.role, "auth.logout", "session", null, {});
   res.json({ ok: true });
 });
@@ -3293,6 +3311,7 @@ app.post("/api/auth/change-password", requireAuth, async (req, res) => {
     return;
   }
   updateUserRecord(user, updated);
+  sessions.deleteForUsers([user.id], { keepToken: getTokenFromRequest(req) });
   appendAudit(user.id, user.role, "auth.change_password", "user", user.id, {});
   res.json({ user: sanitizeUser(updated) });
 });
@@ -3382,8 +3401,14 @@ app.post("/api/users", requireAuth, requireUserManagementAccess, requirePageAcce
     res.status(403).json({ error: "Cannot assign this role" });
     return;
   }
-  if (usersByEmail.has(email)) {
-    res.status(409).json({ error: "User already exists" });
+  try {
+    if (await findUserByEmail(email)) {
+      res.status(409).json({ error: "User already exists" });
+      return;
+    }
+  } catch (e) {
+    console.error("[ERROR]", "[db] POST /api/users lookup:", e instanceof Error ? e.message : e);
+    res.status(503).json({ error: "Database unavailable. Please retry shortly." });
     return;
   }
 
@@ -3513,9 +3538,15 @@ app.put("/api/users/:id", requireAuth, requireUserManagementAccess, requirePageA
     res.status(403).json({ error: "Cannot assign this role" });
     return;
   }
-  const existingByEmail = usersByEmail.get(email);
-  if (existingByEmail && existingByEmail !== id) {
-    res.status(409).json({ error: "User already exists" });
+  try {
+    const sameEmail = await findUserByEmail(email);
+    if (sameEmail && sameEmail.id !== id) {
+      res.status(409).json({ error: "User already exists" });
+      return;
+    }
+  } catch (e) {
+    console.error("[ERROR]", "[db] user update lookup:", e instanceof Error ? e.message : e);
+    res.status(503).json({ error: "Database unavailable. Please retry shortly." });
     return;
   }
   const password = body.password == null ? "" : String(body.password);
@@ -3538,6 +3569,8 @@ app.put("/api/users/:id", requireAuth, requireUserManagementAccess, requirePageA
     return;
   }
   const updated = updateUserRecord(existing, updatedDraft);
+  // The kept token only matters to someone editing their own account.
+  if (password.trim()) sessions.deleteForUsers([id], { keepToken: getTokenFromRequest(req) });
   appendAudit(req.authUser.id, req.authUser.role, "user.update", "user", id, {
     role,
     businessUnitAccess,
@@ -3581,9 +3614,7 @@ app.delete("/api/users/:id", requireAuth, requireUserManagementAccess, requirePa
   }
   usersById.delete(id);
   usersByEmail.delete(String(existing.email).toLowerCase());
-  for (const [sid, s] of sessions) {
-    if (String(s.userId) === id) sessions.delete(sid);
-  }
+  sessions.deleteForUsers([id]);
   appendAudit(req.authUser.id, req.authUser.role, "user.remove", "user", id, {
     email: existing.email,
     role: existing.role,
@@ -9019,7 +9050,14 @@ const dailyLogs = [];
 const vetLogs = [];
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, service: "clevafarm-api", storedLogs: dailyLogs.length, users: usersById.size });
+  res.json({
+    ok: true,
+    service: "clevafarm-api",
+    storedLogs: dailyLogs.length,
+    users: usersById.size,
+    // The Cleva installer reads this: without it, it restarts Farm after every signup.
+    findsNewLogins: true,
+  });
 });
 
 function computeValidation(payload) {
@@ -11664,6 +11702,7 @@ app.get("/api/farm/weigh-in-trends", requireAuth, requireFarmAccess, requireAnyP
 app.use("/api/ias41", requireAuth, ias41Router);
 app.use("/api/farm-sales", requireAuth, farmSalesRouter);
 app.use("/api/pipeline", requireAuth, pipelineRouter);
+app.use("/api/internal/erp-site-key", erpSiteKeysRouter);
 app.use("/api/internal/crm", createCrmInternalRouter({ dbQuery, hasDb }));
 app.use("/api/crm", requireAuth, createCrmStaffRouter({ dbQuery, hasDb }));
 app.use(
@@ -11778,7 +11817,7 @@ app.use(
     persistUserToDb,
     sanitizeUser,
     appendAudit,
-    usersByEmail,
+    findUserByEmail,
     usersById,
     defaultCompanyId: DEFAULT_COMPANY_ID,
   })
@@ -11798,7 +11837,7 @@ app.use(
     upsertUser,
     sanitizeUser,
     appendAudit,
-    usersByEmail,
+    findUserByEmail,
     usersById,
     scrubCompanyFromMemory,
     dbPool,
@@ -11925,6 +11964,11 @@ app.use((err, _req, res, _next) => {
         ensureDemoUsersForNonProd();
         console.log("[INFO]", `[startup] users seeded after sync error (demo mode): ${usersById.size}`);
       }
+    }
+    try {
+      console.log("[INFO]", `[startup] sessions loaded from db: ${await sessions.load()}`);
+    } catch (e) {
+      console.error("[ERROR]", "[startup] session load, everyone has to sign in again:", e instanceof Error ? e.message : e);
     }
     try {
       const backfilled = await backfillAuditEventsToDb();
