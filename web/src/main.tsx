@@ -5,9 +5,12 @@ import { registerSW } from "virtual:pwa-register";
 import App from "./App";
 import "./index.css";
 import { initInstallPromptController } from "./pwa/installPrompt";
+import { watchForBillingLock } from "./lib/billingLock";
+import { BillingLockGate } from "./components/BillingLockGate";
 
 registerSW({ immediate: true });
 initInstallPromptController();
+watchForBillingLock();
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -26,7 +29,9 @@ const queryClient = new QueryClient({
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <BillingLockGate>
+        <App />
+      </BillingLockGate>
     </QueryClientProvider>
   </React.StrictMode>
 );

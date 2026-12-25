@@ -142,6 +142,7 @@ import {
   resolveAssignCompanyId,
 } from "./src/services/tenant/companyAdmin.js";
 import { createSaasRouter } from "./src/routes/saasRoutes.js";
+import { createCompanyGate, createTenantStatusRouter } from "./src/services/tenant/billingLock.js";
 import { createWithDbTransaction } from "./src/services/db/transaction.js";
 import { createSignupsRouter } from "./src/routes/signupsRoutes.js";
 import { createClevaAuthRouter } from "./src/routes/clevaAuth.routes.js";
@@ -248,6 +249,8 @@ app.use(express.json({
   verify: (req, _res, buf) => {
     if (String(req.originalUrl || "").startsWith("/api/internal/crm")) {
       req.rawBody = buf.toString("utf8");
+    } else if (String(req.originalUrl || "").startsWith("/api/billing/webhook")) {
+      req.rawBody = buf; // Stripe signs the exact bytes.
     }
   },
 }));
@@ -1016,6 +1019,8 @@ function getUserFromRequest(req) {
   return usersById.get(s.userId) ?? null;
 }
 
+const companyRefusalFor = createCompanyGate((sql, params) => dbQuery(sql, params));
+
 function requireAuth(req, res, next) {
   const u = getUserFromRequest(req);
   if (!u) {
@@ -1024,7 +1029,8 @@ function requireAuth(req, res, next) {
   }
   req.authUser = u;
   void (async () => {
-    if (authIsSuperuser({ role: u.role })) {
+    // Signing out always works, also while the company is locked.
+    if (authIsSuperuser({ role: u.role }) || req.originalUrl === "/api/auth/logout") {
       next();
       return;
     }
@@ -1033,14 +1039,10 @@ function requireAuth(req, res, next) {
       next();
       return;
     }
-    try {
-      const r = await dbQuery(`SELECT is_active FROM companies WHERE id = $1::uuid`, [companyId]);
-      if (r.rows[0] && r.rows[0].is_active === false) {
-        res.status(403).json({ error: "Company suspended" });
-        return;
-      }
-    } catch {
-      // Allow request if company status check fails transiently.
+    const refusal = await companyRefusalFor(companyId, u.role);
+    if (refusal) {
+      res.status(refusal.status).json(refusal.body);
+      return;
     }
     next();
   })();
@@ -11725,6 +11727,7 @@ app.use(
 app.use("/api/farm-payroll", requireAuth, farmPayrollClosuresRouter);
 app.use("/api/entities", clevafarmEntitiesRouter);
 app.use("/api/webhooks/erpnext", erpnextWebhookRouter);
+app.use("/api/webhooks/tenant-status", createTenantStatusRouter({ dbQuery, hasDb }));
 app.use("/api/erpnext", requireAuth, erpnextRouter);
 app.use(
   "/api/insights",
